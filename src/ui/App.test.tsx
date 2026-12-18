@@ -657,4 +657,66 @@ describe('App', () => {
     expect(confrontation?.textContent).toContain('você');
     expect(container.textContent).not.toContain('Nenhuma mesa em comum');
   });
+
+  test('should show the awards of the selected season', () => {
+    render();
+    clickTab('Histórico');
+    clickSegment('Prêmios');
+
+    const champion = container.querySelector('[data-award="champion"]');
+
+    expect(champion?.textContent).toContain('Campeão da temporada');
+    expect(champion?.textContent).toContain('Ana');
+  });
+
+  test('should list the shame awards under their own heading', () => {
+    render();
+    clickTab('Histórico');
+    clickSegment('Prêmios');
+
+    const shame = container.querySelector('section[data-tone="shame"]');
+
+    expect(shame?.querySelector('h2')?.textContent).toBe('Vergonhas');
+    expect(shame?.querySelector('[data-award="most-losses"]')?.textContent).toContain('Bob');
+    expect(container.querySelector('[data-award="rivalry"]')).toBeNull();
+  });
+
+  test('should finish the open season and keep showing its awards', () => {
+    vi.stubGlobal('confirm', () => true);
+    useHistoryStore.setState({
+      seasons: [makeSeason({ id: 'season-1', startsOn: '2026-01-01', endsOn: null })],
+    });
+    render();
+    clickTab('Histórico');
+    clickSegment('Prêmios');
+    clickButton('Finalizar temporada');
+
+    expect(useHistoryStore.getState().seasons[0].endsOn).toBe(today());
+    expect(findButton('Finalizar temporada')).toBeUndefined();
+    expect(container.querySelector('[data-award="champion"]')).not.toBeNull();
+  });
+
+  test('should keep the season open when the table refuses to finish it', () => {
+    vi.stubGlobal('confirm', () => false);
+    useHistoryStore.setState({
+      seasons: [makeSeason({ id: 'season-1', startsOn: '2026-01-01', endsOn: null })],
+    });
+    render();
+    clickTab('Histórico');
+    clickSegment('Prêmios');
+    clickButton('Finalizar temporada');
+
+    expect(useHistoryStore.getState().seasons[0].endsOn).toBeNull();
+  });
+
+  test('should not offer to finish a season that already ended', () => {
+    useHistoryStore.setState({
+      seasons: [makeSeason({ id: 'season-1', startsOn: '2026-01-01', endsOn: '2026-12-31' })],
+    });
+    render();
+    clickTab('Histórico');
+    clickSegment('Prêmios');
+
+    expect(findButton('Finalizar temporada')).toBeUndefined();
+  });
 });

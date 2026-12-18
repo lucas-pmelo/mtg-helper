@@ -1,11 +1,17 @@
 import { useState } from 'react';
+import { computeSeasonAwards } from '../../domain/history/awards';
 import { computeHeadToHead } from '../../domain/history/headToHead';
 import {
   computeDeckRanking,
   computePlayerRanking,
   groupMatchesByDay,
 } from '../../domain/history/rankings';
-import { currentSeason, matchesInSeason, sortSeasons } from '../../domain/history/seasons';
+import {
+  checkFinishSeason,
+  currentSeason,
+  matchesInSeason,
+  sortSeasons,
+} from '../../domain/history/seasons';
 import { today } from '../../domain/history/today';
 import type { Id, Match } from '../../domain/types';
 import { useHistoryStore } from '../../stores/historyStore';
@@ -13,16 +19,17 @@ import { usePeopleStore } from '../../stores/peopleStore';
 import { CommanderRow } from '../components/CommanderRow';
 import { MatchForm } from './MatchForm';
 import { Icon } from '../components/Icon';
+import { SeasonAwards } from '../components/SeasonAwards';
 import { formatDay } from '../formatDay';
 
-type Tab = 'days' | 'players' | 'decks';
+type Tab = 'days' | 'players' | 'decks' | 'awards';
 
 const ALL_SEASONS = 'all';
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
 export function HistoryScreen() {
-  const { matches, seasons, addMatch, updateMatch, removeMatch } = useHistoryStore();
+  const { matches, seasons, addMatch, updateMatch, removeMatch, finishSeason } = useHistoryStore();
   const { people, decks } = usePeopleStore();
   const [tab, setTab] = useState<Tab>('days');
   const [editing, setEditing] = useState<Match | null>(null);
@@ -45,6 +52,15 @@ export function HistoryScreen() {
     scope === 'all' ? seasonMatches : seasonMatches.filter((match) => match.playedOn === scope);
   const playerRanking = computePlayerRanking(scopedMatches, people);
   const deckRanking = computeDeckRanking(scopedMatches, decks);
+  const finishReason = season ? checkFinishSeason(season, today()) : null;
+
+  function finish() {
+    if (!season) return;
+    if (!confirm(`Finalizar "${season.name}" hoje? Ela deixa de receber partidas novas.`)) return;
+
+    finishSeason(season.id);
+    setTab('awards');
+  }
 
   if (creating || editing) {
     return (
@@ -120,6 +136,9 @@ export function HistoryScreen() {
         <button type="button" aria-pressed={tab === 'decks'} onClick={() => setTab('decks')}>
           Decks
         </button>
+        <button type="button" aria-pressed={tab === 'awards'} onClick={() => setTab('awards')}>
+          Prêmios
+        </button>
       </div>
 
       {seasonMatches.length === 0 && (
@@ -189,7 +208,30 @@ export function HistoryScreen() {
           </section>
         ))}
 
-      {tab !== 'days' && (
+      {tab === 'awards' && (
+        <>
+          {season && !season.endsOn && (
+            <section className="card stack gap-top">
+              <p className="muted">
+                Parcial: a temporada ainda está em andamento. Ao finalizar, a data de fim vira hoje.
+              </p>
+              <button
+                className="btn"
+                type="button"
+                disabled={Boolean(finishReason)}
+                onClick={finish}
+              >
+                Finalizar temporada
+              </button>
+              {finishReason && <p className="error">{finishReason}</p>}
+            </section>
+          )}
+
+          <SeasonAwards awards={computeSeasonAwards(seasonMatches, people, decks)} />
+        </>
+      )}
+
+      {(tab === 'players' || tab === 'decks') && (
         <>
           <h2>Período</h2>
           <select
