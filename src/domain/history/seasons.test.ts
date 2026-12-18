@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkSeason, currentSeason, matchesInSeason, sortSeasons } from './seasons';
+import { checkFinishSeason, checkSeason, currentSeason, matchesInSeason, sortSeasons } from './seasons';
 import { makeMatch } from '../../tests/factories/make-match';
 import { makeSeason } from '../../tests/factories/make-season';
 
@@ -138,5 +138,27 @@ describe('sortSeasons', () => {
     sortSeasons(seasons);
 
     expect(seasons.map((season) => season.id)).toEqual(['older', 'newer']);
+  });
+});
+
+describe('checkFinishSeason', () => {
+  test('should let an open season finish on a day after it started', () => {
+    expect(checkFinishSeason(makeSeason({ startsOn: '2026-01-01' }), '2026-12-18')).toBeNull();
+  });
+
+  test('should let a season finish on the day it started', () => {
+    expect(checkFinishSeason(makeSeason({ startsOn: '2026-12-18' }), '2026-12-18')).toBeNull();
+  });
+
+  test('should refuse a season that already ended', () => {
+    const closed = makeSeason({ startsOn: '2025-01-01', endsOn: '2025-12-31' });
+
+    expect(checkFinishSeason(closed, '2026-12-18')).toBe('A temporada já foi finalizada');
+  });
+
+  test('should refuse a season that has not started yet', () => {
+    expect(checkFinishSeason(makeSeason({ startsOn: '2027-01-01' }), '2026-12-18')).toBe(
+      'A temporada ainda não começou',
+    );
   });
 });

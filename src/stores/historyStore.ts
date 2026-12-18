@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '../data/storage';
 import { checkMatch } from '../domain/history/checkMatch';
-import { checkSeason } from '../domain/history/seasons';
+import { checkFinishSeason, checkSeason } from '../domain/history/seasons';
 import { today } from '../domain/history/today';
 import type { Id, LiveMatch, Match, MatchParticipant, Season } from '../domain/types';
 
@@ -19,6 +19,7 @@ type HistoryState = {
   addSeason: (draft: SeasonDraft) => void;
   updateSeason: (id: Id, draft: SeasonDraft) => void;
   removeSeason: (id: Id) => void;
+  finishSeason: (id: Id) => void;
   startLive: (participants: MatchParticipant[], benched: Id[]) => void;
   finishLive: (winnerPersonId: Id) => void;
   discardLive: () => void;
@@ -75,6 +76,20 @@ export const useHistoryStore = create<HistoryState>()(
 
       removeSeason: (id) =>
         set((state) => ({ seasons: state.seasons.filter((season) => season.id !== id) })),
+
+      finishSeason: (id) => {
+        const season = get().seasons.find((candidate) => candidate.id === id);
+        if (!season) throw new Error('There is no season to finish');
+
+        const reason = checkFinishSeason(season, today());
+        if (reason) throw new Error(reason);
+
+        set((state) => ({
+          seasons: state.seasons.map((candidate) =>
+            candidate.id === id ? { ...candidate, endsOn: today() } : candidate,
+          ),
+        }));
+      },
 
       startLive: (participants, benched) =>
         set({ liveMatch: { startedOn: today(), participants, benched } }),

@@ -41,3 +41,10 @@ export function currentSeason(seasons: readonly Season[], today: string): Season
 export function sortSeasons(seasons: readonly Season[]): Season[] {
   return [...seasons].sort((a, b) => b.startsOn.localeCompare(a.startsOn));
 }
+
+/** Reason the season cannot be finished on the given day, or null when it can. */
+export function checkFinishSeason(season: Season, endsOn: string): string | null {
+  if (season.endsOn) return 'A temporada já foi finalizada';
+  if (endsOn < season.startsOn) return 'A temporada ainda não começou';
+  return null;
+}

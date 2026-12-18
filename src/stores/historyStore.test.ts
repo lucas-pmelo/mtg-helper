@@ -220,4 +220,24 @@ describe('useHistoryStore', () => {
     expect(store().seasons).toEqual([]);
     expect(store().matches).toHaveLength(1);
   });
+
+  test('should finish an open season today', () => {
+    useHistoryStore.setState({ seasons: [makeSeason({ id: 'open', startsOn: '2026-01-01' })] });
+
+    store().finishSeason('open');
+
+    expect(store().seasons[0].endsOn).toBe(today());
+  });
+
+  test('should refuse to finish a season that already ended', () => {
+    const closed = makeSeason({ id: 'closed', startsOn: '2025-01-01', endsOn: '2025-12-31' });
+    useHistoryStore.setState({ seasons: [closed] });
+
+    expect(() => store().finishSeason('closed')).toThrow('A temporada já foi finalizada');
+    expect(store().seasons).toEqual([closed]);
+  });
+
+  test('should refuse to finish a season that does not exist', () => {
+    expect(() => store().finishSeason('ghost')).toThrow();
+  });
 });

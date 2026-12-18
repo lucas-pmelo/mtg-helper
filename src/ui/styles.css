@@ -1328,6 +1328,66 @@ select:disabled {
   line-height: 1.1;
 }
 
+/* =========================== premiação ================================== */
+
+.awards {
+  display: grid;
+  gap: var(--s3);
+}
+
+.award {
+  display: grid;
+  gap: var(--s2);
+}
+
+.award[data-award='champion'] {
+  box-shadow: var(--nu-out-lg), inset 0 0 0 1px var(--accent-glow);
+}
+
+.award-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.award-title {
+  margin: 0;
+  color: var(--accent-soft);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.award[data-tone='shame'] .award-title {
+  color: var(--danger);
+}
+
+.award-score {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.award-holders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}
+
+.award-holder {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+
+.award-criterion {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
 /* Uma linha de jogador vira botão: aperta e o confronto abre logo abaixo dela. */
 .rank-item {
   border-bottom: 1px solid var(--line);
